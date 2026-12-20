@@ -7,7 +7,9 @@ description = "ROS 1 adapter crate for traver-rs"
 license = "MIT OR Apache-2.0"
 
 [dependencies]
-common = { git = "https://github.com/jfyang-cn/traver-common.git" }
+#common = { git = "https://github.com/jfyang-cn/traver-common.git" }
+common = { path = "../traver-common" }
+
 nalgebra = "0.33"
 rosrust = "0.9"
 rosrust_msg = "0.1"
