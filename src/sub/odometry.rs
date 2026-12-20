@@ -15,7 +15,7 @@ impl OdometrySubscriber {
         queue_size: u32,
         odom_buf: Arc<TfBuffer>,
     ) -> Result<Self, rosrust::error::Error> {
-        let odom_sub = rosrust::subscribe::<Odometry, _>(topic, queue_size, move |msg| {
+        let odom_sub = rosrust::subscribe::<Odometry, _>(topic, queue_size as usize, move |msg| {
             let tf = odometry_to_isometry3(&msg);
             let ts = ros_time_to_core(msg.header.stamp);
             odom_buf.push(ts, tf);
