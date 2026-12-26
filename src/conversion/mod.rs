@@ -1,7 +1,9 @@
+pub mod costmap;
 pub mod mod_time;
 pub mod navigation;
 pub mod odometry;
 
+pub use costmap::occupancy_grid_to_core;
 pub use mod_time::{ros_time_to_core, time_from_seconds, time_to_seconds};
 pub use navigation::{
     core_path_to_ros1, core_pose_to_ros1, core_pose_to_stamped, decode_goal_feedback_json,
