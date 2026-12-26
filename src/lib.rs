@@ -9,8 +9,12 @@ pub use conversion::{
     ros1_pose_stamped_to_core, ros1_pose_to_isometry3, ros1_twist_to_core, ros_time_to_core,
     time_from_seconds, time_to_seconds,
 };
-pub use r#pub::{NavigationPubTopics, Ros1CmdVelPublisher, Ros1NavigationPublisher};
+pub use r#pub::{
+    ControllerEventPubTopics, NavigationPubTopics, Ros1CmdVelPublisher,
+    Ros1ControllerEventPublisher, Ros1NavigationPublisher,
+};
 pub use sub::{
-    ControllerEventSubscriber, ControllerEventTopics, CostmapSubscriber, NavigationCmdTopics,
-    NavigationCommandSubscriber, OdometrySubscriber, TfSubscriber,
+    ControllerCommandSubscriber, ControllerCommandTopics, ControllerEventSubscriber,
+    ControllerEventTopics, CostmapSubscriber, NavigationCmdTopics, NavigationCommandSubscriber,
+    OdometrySubscriber, TfSubscriber,
 };
