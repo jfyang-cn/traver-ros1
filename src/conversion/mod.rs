@@ -2,6 +2,7 @@ pub mod costmap;
 pub mod mod_time;
 pub mod navigation;
 pub mod odometry;
+pub mod twist;
 
 pub use costmap::occupancy_grid_to_core;
 pub use mod_time::{ros_time_to_core, time_from_seconds, time_to_seconds};
@@ -11,3 +12,4 @@ pub use navigation::{
     ros1_pose_stamped_to_core, ros1_pose_to_isometry3,
 };
 pub use odometry::odometry_to_isometry3;
+pub use twist::{core_twist_to_ros1, ros1_twist_to_core};
