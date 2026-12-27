@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use common::TimedPointCloudBuffer;
+use common::{PointCloudFilter, TimedPointCloudBuffer};
 use rosrust::Subscriber;
 use rosrust_msg::sensor_msgs::PointCloud2;
 
@@ -16,11 +16,12 @@ impl TimedPointCloudSubscriber {
         topic: &str,
         queue_size: usize,
         cloud_buf: Arc<Mutex<TimedPointCloudBuffer>>,
+        filter: Option<PointCloudFilter>,
     ) -> Result<Self, rosrust::error::Error> {
         let topic_log = topic.to_string();
         let buf = Arc::clone(&cloud_buf);
         let cloud_sub = rosrust::subscribe::<PointCloud2, _>(topic, queue_size, move |msg| {
-            let cloud = match ros1_pointcloud2_to_timed_cloud(&msg) {
+            let cloud = match ros1_pointcloud2_to_timed_cloud(&msg, filter.as_ref()) {
                 Ok(c) => c,
                 Err(e) => {
                     log::warn!("skipping invalid PointCloud2 ({topic_log}): {e}");
