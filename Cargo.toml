@@ -12,10 +12,10 @@ async-trait = "0.1"
 
 common = { git = "https://github.com/jfyang-cn/traver-common.git" }
 patrol-proto = { git = "https://github.com/jfyang-cn/patrol-proto.git" }
-terrain = { git = "https://github.com/jfyang-cn/terrain-rs.git" }
+terrain = { git = "https://github.com/jfyang-cn/traver-terrain.git" }
 # common = { path = "../traver-common" }
 # patrol-proto = { path = "../patrol-proto" }
-# terrain = { path = "../terrain-rs/crates/terrain" }
+# terrain = { path = "../traver-terrain" }
 
 log = "0.4"
 nalgebra = "0.33"
