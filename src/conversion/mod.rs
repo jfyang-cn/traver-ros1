@@ -16,6 +16,7 @@ pub use navigation::{
 };
 pub use odometry::odometry_to_isometry3;
 pub use point_cloud::{
-    build_pointcloud2, build_terrain_features_cloud, parse_xyz, ros1_pointcloud2_to_timed_cloud,
+    build_pointcloud2, build_pointcloud2_xyzi, build_terrain_features_cloud, parse_xyz,
+    ros1_pointcloud2_to_timed_cloud,
 };
 pub use twist::{core_twist_to_ros1, ros1_twist_to_core};

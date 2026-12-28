@@ -281,3 +281,62 @@ pub fn ros1_pointcloud2_to_timed_cloud(
         end_stamp: seconds_to_timestamp(end_sec),
     })
 }
+
+/// `&[[f32; 4]]` -> ROS 1 `sensor_msgs/PointCloud2`（标准 RViz 兼容 XYZI `FLOAT32` 布局，`point_step = 16`）
+pub fn build_pointcloud2_xyzi(
+    points: &[[f32; 4]],
+    frame_id: &str,
+    seq: u32,
+    ts: Timestamp,
+) -> PointCloud2 {
+    let point_step = 16u32;
+    let mut data = Vec::with_capacity(points.len() * point_step as usize);
+    for &[x, y, z, intensity] in points {
+        data.extend_from_slice(&x.to_le_bytes());
+        data.extend_from_slice(&y.to_le_bytes());
+        data.extend_from_slice(&z.to_le_bytes());
+        data.extend_from_slice(&intensity.to_le_bytes());
+    }
+
+    let width = points.len() as u32;
+    PointCloud2 {
+        header: Header {
+            seq,
+            stamp: core_to_ros_time(ts),
+            frame_id: frame_id.to_string(),
+        },
+        height: 1,
+        width,
+        fields: vec![
+            PointField {
+                name: "x".to_string(),
+                offset: 0,
+                datatype: POINT_FIELD_FLOAT32,
+                count: 1,
+            },
+            PointField {
+                name: "y".to_string(),
+                offset: 4,
+                datatype: POINT_FIELD_FLOAT32,
+                count: 1,
+            },
+            PointField {
+                name: "z".to_string(),
+                offset: 8,
+                datatype: POINT_FIELD_FLOAT32,
+                count: 1,
+            },
+            PointField {
+                name: "intensity".to_string(),
+                offset: 12,
+                datatype: POINT_FIELD_FLOAT32,
+                count: 1,
+            },
+        ],
+        is_bigendian: false,
+        point_step,
+        row_step: width * point_step,
+        data,
+        is_dense: true,
+    }
+}
