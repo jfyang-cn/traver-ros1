@@ -7,6 +7,14 @@ pub fn ros_time_to_core(t: Time) -> Timestamp {
     Timestamp::new(t.sec as i64, t.nsec)
 }
 
+/// common::Timestamp -> ROS 1 Time
+pub fn core_to_ros_time(t: Timestamp) -> Time {
+    Time {
+        sec: t.sec.clamp(0, u32::MAX as i64) as u32,
+        nsec: t.nanosec,
+    }
+}
+
 /// seconds (f64) -> ROS 1 Time
 pub fn time_from_seconds(seconds: f64) -> Result<Time> {
     if !seconds.is_finite() || seconds < 0.0 {

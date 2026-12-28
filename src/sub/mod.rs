@@ -4,6 +4,8 @@ pub mod costmap;
 pub mod imu;
 pub mod navigation_cmd;
 pub mod odometry;
+pub mod point_cloud;
+pub mod terrain;
 pub mod tf;
 pub mod timed_point_cloud;
 
@@ -13,5 +15,7 @@ pub use costmap::CostmapSubscriber;
 pub use imu::ImuSubscriber;
 pub use navigation_cmd::{NavigationCmdTopics, NavigationCommandSubscriber};
 pub use odometry::OdometrySubscriber;
+pub use point_cloud::{BufferId, PointCloudSubscriber};
+pub use terrain::TerrainSubscriber;
 pub use tf::TfSubscriber;
 pub use timed_point_cloud::TimedPointCloudSubscriber;
