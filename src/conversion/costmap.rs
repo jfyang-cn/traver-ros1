@@ -1,7 +1,9 @@
-use common::CostMap;
-use rosrust_msg::nav_msgs::OccupancyGrid;
+use common::{CostMap, Timestamp};
+use rosrust_msg::geometry_msgs::{Point, Pose, Quaternion};
+use rosrust_msg::nav_msgs::{MapMetaData, OccupancyGrid};
+use rosrust_msg::std_msgs::Header;
 
-use crate::conversion::ros_time_to_core;
+use crate::conversion::{core_to_ros_time, ros_time_to_core};
 
 pub fn occupancy_grid_to_core(grid: &OccupancyGrid) -> Result<CostMap, String> {
     let width = grid.info.width as usize;
@@ -37,4 +39,50 @@ pub fn occupancy_grid_to_core(grid: &OccupancyGrid) -> Result<CostMap, String> {
         costs: CostMap::convert_ros_data(grid.data.iter().copied()),
         last_update: ros_time_to_core(grid.header.stamp),
     })
+}
+
+/// `common::CostMap` -> ROS 1 `nav_msgs/OccupancyGrid`
+///
+/// 代价映射规则：`NaN -> -1`（未知），其余 `clamp(0.0, 1.0) * 100.0` 四舍五入为 `0..=100`
+pub fn build_occupancy_grid(costmap: &CostMap, frame_id: &str, ts: Timestamp) -> OccupancyGrid {
+    let stamp = core_to_ros_time(ts);
+    let data: Vec<i8> = costmap
+        .costs
+        .iter()
+        .map(|&c| {
+            if c.is_nan() {
+                -1
+            } else {
+                (c.clamp(0.0, 1.0) * 100.0).round() as i8
+            }
+        })
+        .collect();
+
+    OccupancyGrid {
+        header: Header {
+            seq: 0,
+            stamp,
+            frame_id: frame_id.to_string(),
+        },
+        info: MapMetaData {
+            map_load_time: stamp,
+            resolution: costmap.resolution as f32,
+            width: costmap.width as u32,
+            height: costmap.height as u32,
+            origin: Pose {
+                position: Point {
+                    x: costmap.origin_x,
+                    y: costmap.origin_y,
+                    z: 0.0,
+                },
+                orientation: Quaternion {
+                    x: 0.0,
+                    y: 0.0,
+                    z: 0.0,
+                    w: 1.0,
+                },
+            },
+        },
+        data,
+    }
 }

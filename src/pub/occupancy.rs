@@ -1,13 +1,14 @@
 use async_trait::async_trait;
-use common::Timestamp;
+use common::{CostMap, Timestamp};
+use patrol_proto::messages::PublishError;
+use patrol_proto::terrain::{CloudPublisher, CostMapPublisher};
 use rosrust::Publisher;
-use rosrust_msg::geometry_msgs::{Point, Pose, Quaternion};
-use rosrust_msg::nav_msgs::{MapMetaData, OccupancyGrid};
+use rosrust_msg::nav_msgs::OccupancyGrid;
 use rosrust_msg::sensor_msgs::PointCloud2;
-use rosrust_msg::std_msgs::Header;
-use terrain::{COST_UNKNOWN, OccupancyPublisher, OccupancySnapshot, PublishError};
 
-use crate::conversion::{build_pointcloud2, core_to_ros_time};
+use crate::conversion::{
+    build_occupancy_grid, build_pointcloud2, build_pointcloud2_fields, build_pointcloud2_xyzi,
+};
 
 pub struct RosOccupancyPublisher {
     costmap_pub: Publisher<OccupancyGrid>,
@@ -21,9 +22,9 @@ impl RosOccupancyPublisher {
         queue_size: usize,
     ) -> Result<Self, PublishError> {
         let costmap_pub = rosrust::publish::<OccupancyGrid>(costmap_topic.trim(), queue_size)
-            .map_err(|e| PublishError(e.to_string()))?;
+            .map_err(|e| PublishError::TransportUnavailable(e.to_string()))?;
         let cloud_pub = rosrust::publish::<PointCloud2>(cloud_topic.trim(), queue_size)
-            .map_err(|e| PublishError(e.to_string()))?;
+            .map_err(|e| PublishError::TransportUnavailable(e.to_string()))?;
 
         Ok(Self {
             costmap_pub,
@@ -33,60 +34,23 @@ impl RosOccupancyPublisher {
 }
 
 #[async_trait]
-impl OccupancyPublisher for RosOccupancyPublisher {
-    async fn pub_occupancy_costmap(
+impl CostMapPublisher for RosOccupancyPublisher {
+    async fn pub_costmap(
         &self,
-        snapshot: &OccupancySnapshot,
+        costmap: &CostMap,
         frame_id: &str,
         ts: Timestamp,
     ) -> Result<(), PublishError> {
-        let stamp = core_to_ros_time(ts);
-        let data: Vec<i8> = snapshot
-            .data
-            .iter()
-            .map(|&v| {
-                if v == COST_UNKNOWN {
-                    -1
-                } else {
-                    ((v as f32 / 254.0) * 100.0).round() as i8
-                }
-            })
-            .collect();
-
-        let msg = OccupancyGrid {
-            header: Header {
-                seq: snapshot.seq as u32,
-                stamp,
-                frame_id: frame_id.to_string(),
-            },
-            info: MapMetaData {
-                map_load_time: stamp,
-                resolution: snapshot.resolution,
-                width: snapshot.width as u32,
-                height: snapshot.height as u32,
-                origin: Pose {
-                    position: Point {
-                        x: snapshot.origin_x as f64,
-                        y: snapshot.origin_y as f64,
-                        z: 0.0,
-                    },
-                    orientation: Quaternion {
-                        x: 0.0,
-                        y: 0.0,
-                        z: 0.0,
-                        w: 1.0,
-                    },
-                },
-            },
-            data,
-        };
-
+        let msg = build_occupancy_grid(costmap, frame_id, ts);
         self.costmap_pub
             .send(msg)
-            .map_err(|e| PublishError(e.to_string()))
+            .map_err(|e| PublishError::TransportUnavailable(e.to_string()))
     }
+}
 
-    async fn pub_occupancy_cloud(
+#[async_trait]
+impl CloudPublisher for RosOccupancyPublisher {
+    async fn pub_cloud(
         &self,
         points: &[[f32; 3]],
         frame_id: &str,
@@ -96,6 +60,52 @@ impl OccupancyPublisher for RosOccupancyPublisher {
         let msg = build_pointcloud2(points, frame_id, seq, ts);
         self.cloud_pub
             .send(msg)
-            .map_err(|e| PublishError(e.to_string()))
+            .map_err(|e| PublishError::TransportUnavailable(e.to_string()))
+    }
+
+    async fn pub_cloud_xyzi(
+        &self,
+        points: &[[f32; 4]],
+        frame_id: &str,
+        seq: u32,
+        ts: Timestamp,
+    ) -> Result<(), PublishError> {
+        if points.is_empty() {
+            return Err(PublishError::Serialization(
+                "cannot publish empty point cloud".to_string(),
+            ));
+        }
+
+        let msg = build_pointcloud2_xyzi(points, frame_id, seq, ts);
+        self.cloud_pub
+            .send(msg)
+            .map_err(|e| PublishError::TransportUnavailable(e.to_string()))
+    }
+
+    async fn pub_cloud_fields(
+        &self,
+        fields: &[&str],
+        data: &[f32],
+        frame_id: &str,
+        seq: u32,
+        ts: Timestamp,
+    ) -> Result<(), PublishError> {
+        if fields.is_empty() {
+            return Err(PublishError::Serialization(
+                "point cloud fields cannot be empty".to_string(),
+            ));
+        }
+        if !data.len().is_multiple_of(fields.len()) {
+            return Err(PublishError::Serialization(format!(
+                "point cloud data length {} is not divisible by field count {}",
+                data.len(),
+                fields.len()
+            )));
+        }
+
+        let msg = build_pointcloud2_fields(fields, data, frame_id, seq, ts);
+        self.cloud_pub
+            .send(msg)
+            .map_err(|e| PublishError::TransportUnavailable(e.to_string()))
     }
 }

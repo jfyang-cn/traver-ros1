@@ -1,8 +1,8 @@
 use std::sync::{Arc, OnceLock};
 
+use patrol_proto::terrain::TerrainHandler;
 use rosrust::Service;
 use rosrust_msg::std_srvs::{Empty, EmptyRes};
-use terrain::TerrainHandler;
 
 pub struct TerrainSubscriber {
     _clear_map_srv: Service,
