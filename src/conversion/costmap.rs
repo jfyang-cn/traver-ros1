@@ -41,22 +41,15 @@ pub fn occupancy_grid_to_core(grid: &OccupancyGrid) -> Result<CostMap, String> {
     })
 }
 
-/// `common::CostMap` -> ROS 1 `nav_msgs/OccupancyGrid`
-///
-/// 代价映射规则：`NaN -> -1`（未知），其余 `clamp(0.0, 1.0) * 100.0` 四舍五入为 `0..=100`
-pub fn build_occupancy_grid(costmap: &CostMap, frame_id: &str, ts: Timestamp) -> OccupancyGrid {
+/// `common::CostMap` -> ROS 1 `nav_msgs/OccupancyGrid`（支持自定义代价映射函数）
+pub fn build_occupancy_grid_with_mapper(
+    costmap: &CostMap,
+    frame_id: &str,
+    ts: Timestamp,
+    mapper: impl Fn(f32) -> i8,
+) -> OccupancyGrid {
     let stamp = core_to_ros_time(ts);
-    let data: Vec<i8> = costmap
-        .costs
-        .iter()
-        .map(|&c| {
-            if c.is_nan() {
-                -1
-            } else {
-                (c.clamp(0.0, 1.0) * 100.0).round() as i8
-            }
-        })
-        .collect();
+    let data: Vec<i8> = costmap.costs.iter().copied().map(mapper).collect();
 
     OccupancyGrid {
         header: Header {
@@ -85,4 +78,17 @@ pub fn build_occupancy_grid(costmap: &CostMap, frame_id: &str, ts: Timestamp) ->
         },
         data,
     }
+}
+
+/// `common::CostMap` -> ROS 1 `nav_msgs/OccupancyGrid`
+///
+/// 默认代价映射规则：`NaN -> -1`（未知），其余 `clamp(0.0, 1.0) * 100.0` 四舍五入为 `0..=100`
+pub fn build_occupancy_grid(costmap: &CostMap, frame_id: &str, ts: Timestamp) -> OccupancyGrid {
+    build_occupancy_grid_with_mapper(costmap, frame_id, ts, |c| {
+        if c.is_nan() {
+            -1
+        } else {
+            (c.clamp(0.0, 1.0) * 100.0).round() as i8
+        }
+    })
 }

@@ -6,7 +6,7 @@ pub mod odometry;
 pub mod point_cloud;
 pub mod twist;
 
-pub use costmap::{build_occupancy_grid, occupancy_grid_to_core};
+pub use costmap::{build_occupancy_grid, build_occupancy_grid_with_mapper, occupancy_grid_to_core};
 pub use imu::ros1_imu_to_core;
 pub use mod_time::{core_to_ros_time, ros_time_to_core, time_from_seconds, time_to_seconds};
 pub use navigation::{
